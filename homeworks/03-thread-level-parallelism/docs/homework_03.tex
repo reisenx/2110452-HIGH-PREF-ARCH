@@ -1,0 +1,300 @@
+% DOCUMENT CLASS SETUP
+\documentclass[12pt, a4paper]{article}
+
+% DOCUMENT PACKAGES
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{titling}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{csquotes}
+\usepackage{tocloft}
+
+% FONT AND ENCODING SETUP
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{fontspec}
+
+% PROFESSIONAL CODE BLOCK
+\usepackage{tcolorbox}
+\tcbuselibrary{minted, skins, breakable}
+
+% DEFINE GITHUB DARK THEME COLORS %
+\definecolor{ghback}{HTML}{0d1117}    % Dark background
+\definecolor{ghtext}{HTML}{c9d1d9}    % Light gray text
+\definecolor{ghborder}{HTML}{30363d}  % GitHub Border color
+
+% CODE BLOCK CONFIGURATION (MINTED) %
+\renewcommand{\theFancyVerbLine}{\textcolor{white!60!gray}{\scriptsize\arabic{FancyVerbLine}}}
+\newtcblisting{codeblock}[2][]{
+    enhanced,
+    breakable,
+    colback=ghback,
+    colframe=ghborder,
+    coltitle=ghtext,
+    colupper=ghtext,
+    fonttitle=\bfseries\small,
+    arc=3mm,
+    boxrule=0.5mm,
+    % PADDING SETTINGS
+    left=25pt,
+    right=10pt,
+    top=5pt,
+    bottom=5pt,
+    % MINTED SETTINGS
+    listing engine=minted,
+    listing only,
+    minted language=python,
+    minted options={
+        linenos,
+        numbersep=5pt,
+        fontsize=\footnotesize,
+        breaklines=true,
+        breakanywhere=true,
+        autogobble,
+        style=monokai,
+    },
+    title={#2},
+    #1
+}
+
+% DOCUMENT TITLE SETUP %
+\title {
+	\textbf{2110452 HIGH PERFORMANCE ARCHITECTURE} \\
+    \vspace{1em}
+	\Large{\textbf{Homework 3: Thread-Level Parallelism}} \\
+    \vspace{0.5em}
+    \large{Computer Engineering, Chulalongkorn University}
+}
+\author{Worralop Srichainont}
+\date{\today}
+\setlength{\droptitle}{15em}
+
+% DISABLE PAGE NUMBER IN TABLE OF CONTENTS
+\tocloftpagestyle{empty}
+
+% DOCUMENT CONTENTS
+\begin{document}
+
+    \maketitle
+    \thispagestyle{empty}
+    \clearpage
+
+    \tableofcontents
+    \thispagestyle{empty}
+    \clearpage
+
+    \pagenumbering{arabic}
+
+    \section{Problem I}
+        What is the main benefit of OpenMP over standard threads (e.g. POSIX threads)?
+
+        \vspace{1em}
+
+        \begin{itemize}
+            \item \textbf{Code Simplicity}: To utilize OpenMP is lot easier than the standard threads.
+            You need to just write the simple compiler directive (e.g. \texttt{\#pragma omp parallel}).
+            \item \textbf{No Manual Management}: The standard threads such as POSIX threads need to manually manage
+            the thread function. You need to manually initialize thread arrays by using \texttt{pthread\_create}
+            or synchronizing thread by using \texttt{pthread\_join}. But in OpenMP, you can just write the
+            compiler directive to perform thread parallelization.
+        \end{itemize}
+
+    \section{Problem II}
+        For a given code, modify it to take the benefit of simultaneous multithreading
+        processor using OpenMP. With the new code, what is the potential speed up?
+
+        \begin{codeblock}[minted language=c]{Problem II}
+            #include<stdio.h>
+
+            #define ARR_SIZE 100000
+
+            int a[ARR_SIZE];
+
+            int main(void) {
+                for (int i = 0; i < ARR_SIZE; i++) {
+                    a[i] = (2 * i) + i;
+                    printf("a[%d], %d\n", i, a[i]);
+                }
+                return 0;
+            }
+        \end{codeblock}
+
+        \noindent The modified code is in the next page $\rightarrow$
+
+    \pagebreak
+
+        \subsection{No OpenMP}
+            This code is modified to be able to measure the runtime for 10 iterations.
+            To measure the runtime, simply use \texttt{clock()} command from \texttt{time.h}.
+
+            \begin{codeblock}[minted language=c]{Problem II - No OpenMP}
+                #include<stdio.h>
+                #include<time.h>
+
+                #define TEST_ITERATIONS 10
+                #define ARR_SIZE 1000
+
+                double run_test();
+
+                int main(void) {
+                    // Store test runtime
+                    double test_runtime[TEST_ITERATIONS];
+                    for (int i = 0; i < TEST_ITERATIONS; i++) {
+                        test_runtime[i] = run_test();
+                    }
+
+                    // Display runtime
+                    printf("============ No OpenMP Runtime ===========\n");
+                    for(int i = 0; i < TEST_ITERATIONS; i++) {
+                        printf("TEST %d: %f s\n", i, test_runtime[i]);
+                    }
+                    printf("==========================================\n");
+                    return 0;
+                }
+
+                double run_test() {
+                    int a[ARR_SIZE];
+
+                    // Run an experiment
+                    clock_t begin_time = clock();
+                    for (int i = 0; i < ARR_SIZE; i++) {
+                        a[i] = (2 * i) + i;
+                        printf("a[%d], %d\n", i, a[i]);
+                    }
+                    clock_t end_time = clock();
+
+                    // Return executed time
+                    double run_time = ((double) end_time - begin_time) / CLOCKS_PER_SEC;
+                    return run_time;
+                }
+            \end{codeblock}
+
+    \pagebreak
+
+        \subsection{OpenMP}
+            This code is modified to be able to measure the runtime for 10 iterations.
+            To perform thread-level parallelization on the \texttt{for} loop, just call \texttt{\#pragma omp parallel for}
+            and to measure the runtime, simply use \texttt{omp\_get\_wtime()} command from \texttt{omp.h}.
+
+            \begin{codeblock}[minted language=c]{Problem II - OpenMP}
+                #include<stdio.h>
+                #include<omp.h>
+
+                #define TEST_ITERATIONS 10
+                #define ARR_SIZE 1000
+
+                double run_test();
+
+                int main(void) {
+                    // Store test runtime
+                    double test_runtime[TEST_ITERATIONS];
+                    for (int i = 0; i < TEST_ITERATIONS; i++) {
+                        test_runtime[i] = run_test();
+                    }
+
+                    // Display runtime
+                    printf("============ OpenMP Runtime ===========\n");
+                    for(int i = 0; i < TEST_ITERATIONS; i++) {
+                        printf("TEST %d: %f s\n", i, test_runtime[i]);
+                    }
+                    printf("=======================================\n");
+                    return 0;
+                }
+
+                double run_test() {
+                    int a[ARR_SIZE];
+
+                    // Run an experiment
+                    double begin_time = omp_get_wtime();
+                    #pragma omp parallel for
+                    for (int i = 0; i < ARR_SIZE; i++) {
+                        a[i] = (2 * i) + i;
+                        printf("a[%d], %d\n", i, a[i]);
+                    }
+                    double end_time = omp_get_wtime();
+
+                    // Return executed time
+                    double run_time = end_time - begin_time;
+                    return run_time;
+                }
+            \end{codeblock}
+
+    \pagebreak
+
+        \subsection{Run Experiment}
+            By running both \texttt{C} files at the same time, we can write a batch script.
+            \begin{itemize}
+                \item We are using GCC compiler to compile the \texttt{C} program into \texttt{.exe} file.
+                \item For \texttt{omp.c} file, use \texttt{-fopenmp} to allow compiler to perform thread parallelization.
+            \end{itemize}
+            \begin{codeblock}[minted language=bat]{Batch Script}
+                REM COMPILE PROGRAM USING GCC COMPILER
+                gcc no_omp.c -o no_omp.exe
+                gcc -fopenmp omp.c -o omp.exe
+
+                REM EXECUTE EXPERIMENT
+                no_omp.exe
+                PAUSE
+
+                omp.exe
+                PAUSE
+            \end{codeblock}
+
+        \subsection{Result}
+            After the running the batch script, the program shows the following result.
+
+            \begin{table}[h]
+                \centering
+                \begin{tabular}{|c|c|c|}
+                    \hline
+                    \rule{0pt}{2.5ex}
+                    \textbf{No.} & \textbf{No OpenMP} & \textbf{OpenMP} \\
+                    \hline \hline
+                    1 & 0.729 s & 2.400 s \\
+                    2 & 0.681 s & 2.542 s \\
+                    3 & 2.485 s & 2.020 s \\
+                    4 & 2.084 s & 1.907 s \\
+                    5 & 2.342 s & 2.826 s \\
+                    6 & 5.136 s & 2.107 s \\
+                    7 & 3.029 s & 1.717 s \\
+                    8 & 2.375 s & 1.749 s \\
+                    9 & 2.898 s & 2.351 s \\
+                    10 & 3.177 s & 1.941 s \\
+                    \hline \hline
+                    \textbf{Trimmed mean} & 2.390 s & 2.127 s \\
+                    \hline
+                \end{tabular}
+                \caption{Experiment Result}
+            \end{table}
+
+            From the trimmed mean of both version, we can easily calculate the speedup of the thread as follows:
+            \begin{align*}
+                \text{Speedup} &= \frac{{\text{Time}}_{\text{No OpenMP}}}{{\text{Time}}_{\text{OpenMP}}} \\[1em]
+                \text{Speedup} &= \frac{2.390 \ \text{s}}{2.127 \ \text{s}} \\[1em]
+                \text{Speedup} &\approx 1.124
+            \end{align*}
+
+            The experiment shows that the thread-level parallelization in \texttt{C} language is \textbf{1.124} times faster.
+
+    \pagebreak
+
+    \section{Problem III}
+        Base on OpenMP, explain the concepts of work sharing constructs for loop constructs, sections, single and workshare.
+        \begin{itemize}
+            \item \textbf{loop constructs: \texttt{for} and \texttt{do}}: This construct distributes the iterations of a loop
+            across the available threads in a parallel region so that they execute concurrently.
+            \item \textbf{sections}: This breaks down work into blocks of code.
+            Each section is executed once by a thread. This allows different thread to perform different task simultaneously.
+            \item \textbf{single}: This construct specifies that a particular block of code inside a parallel region
+            should be executed by only one thread. The other threads will wait at the end of the block unless a \texttt{nowait} clause is used.
+            \item \textbf{workshare}: This construct divides the execution of array syntax, \texttt{FORALL}, and \texttt{WHERE} statements
+            among the threads, acting as an analog to the loop construct but for array operations.
+        \end{itemize}
+
+\end{document}
