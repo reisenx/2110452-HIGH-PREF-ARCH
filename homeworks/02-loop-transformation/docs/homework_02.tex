@@ -15,21 +15,9 @@
 \usepackage{csquotes}
 
 % FONT AND ENCODING SETUP
+\usepackage[english]{babel}
+\usepackage{lmodern}
 \usepackage{fontspec}
-\usepackage{polyglossia}
-\usepackage[Thai]{ucharclasses}
-\setdefaultlanguage{english}
-\setotherlanguage{thai}
-\setTransitionsFor{Thai}{\thaifont}{\normalfont}
-\newfontfamily{\thaifont}{THSarabun.ttf}[
-    Path=./,
-    BoldFont=THSarabunBold.ttf,
-    ItalicFont=THSarabunItalic.ttf,
-    BoldItalicFont=THSarabunBoldItalic.ttf,
-    Scale=1.23
-]
-\XeTeXlinebreaklocale "th"
-\XeTeXlinebreakskip = 0pt plus 1pt
 
 % PROFESSIONAL CODE BLOCK
 \usepackage{tcolorbox}
@@ -80,7 +68,7 @@
     \vspace{1em}
 	\Large{\textbf{Homework 2: Loop Transformation}} \\
     \vspace{0.5em}
-    \large{Computer Engineering, Chulalongkorn Univerity}
+    \large{Computer Engineering, Chulalongkorn University}
 }
 \author{Worralop Srichainont}
 \date{\today}
